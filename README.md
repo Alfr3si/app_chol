@@ -1,5 +1,5 @@
 # Cho'lApp (`app_chol`)
-![cholapp](assets/image/img_splash.webp)
+![cholapp](assets/image/background/img_splash.webp)
 
 Aplicación móvil educativa e interactiva orientada a la **enseñanza, preservación y revitalización de la lengua indígena Ch'ol** hablada en el estado de Tabasco, México.
 
