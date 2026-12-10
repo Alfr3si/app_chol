@@ -42,17 +42,23 @@ class ProfileNotifier extends Notifier<ProfileState> {
     );
   }
 
+  Future<void> recargarDesdeDb() => _cargarPerfilDesdeDb();
+
   Future<void> _cargarPerfilDesdeDb() async {
     try {
       final repo = ref.read(progresoRepositoryProvider);
       final perfilDb = await repo.obtenerPerfilActivo();
       final nombreGuardado = perfilDb.nombre.trim();
       final rangoGuardado = perfilDb.rangoEdad.trim();
+      final avatarGuardado = perfilDb.avatarPath.trim();
 
       state = state.copyWith(
         profile: state.profile.copyWith(
           alias: nombreGuardado.isNotEmpty ? nombreGuardado : 'Invitado',
           ageRange: rangoGuardado.isNotEmpty ? rangoGuardado : '8-10 años',
+          avatarPath: avatarGuardado.isNotEmpty
+              ? avatarGuardado
+              : 'assets/image/learning/grupo.webp',
         ),
       );
     } catch (e) {
@@ -85,6 +91,7 @@ class ProfileNotifier extends Notifier<ProfileState> {
         await repo.actualizarPerfilLocal(
           nombre: nombreLimpio,
           rangoEdad: state.profile.ageRange,
+          avatarPath: state.profile.avatarPath,
         );
       }
     } catch (e) {

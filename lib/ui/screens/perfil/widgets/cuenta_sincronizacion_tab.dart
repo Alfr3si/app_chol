@@ -2,12 +2,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app_chol/data/local/app_database.dart';
+import 'package:app_chol/data/providers/progreso_providers.dart';
+import 'package:app_chol/data/services/google_auth_service.dart';
 import 'package:app_chol/data/services/sync_coordinator.dart';
 import 'package:app_chol/data/services/sync_service.dart';
+import 'package:app_chol/ui/screens/perfil/profile_viewmodel.dart';
 
-class CuentaSincronizacionTab extends StatefulWidget {
+class CuentaSincronizacionTab extends ConsumerStatefulWidget {
   final Color cardColor;
   final Color accentColor;
   final Color textPrimary;
@@ -26,23 +29,16 @@ class CuentaSincronizacionTab extends StatefulWidget {
   });
 
   @override
-  State<CuentaSincronizacionTab> createState() =>
+  ConsumerState<CuentaSincronizacionTab> createState() =>
       _CuentaSincronizacionTabState();
 }
 
-class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
-  static const String _googleServerClientId = String.fromEnvironment(
-    'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue: '',
-  );
-
+class _CuentaSincronizacionTabState
+    extends ConsumerState<CuentaSincronizacionTab> {
   final ScrollController _syncScrollController = ScrollController();
-  AppDatabase? _fallbackDb;
-  SyncService? _fallbackSyncService;
   late AppDatabase _db;
   late SyncCoordinator _coordinator;
 
-  bool _googleSignInInitialized = false;
   bool _isSyncing = false;
   bool _isLinking = false;
   bool _estaVinculado = false;
@@ -67,112 +63,89 @@ class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
   }
 
   void _initDependencies() {
-    _db = widget.database ?? (_fallbackDb ??= AppDatabase());
+    _db = widget.database ?? ref.read(appDatabaseProvider);
     if (widget.syncCoordinator != null) {
       _coordinator = widget.syncCoordinator!;
       return;
     }
 
-    final service = _fallbackSyncService ??= SyncService();
-    _coordinator = SyncCoordinator(db: _db, syncService: service);
+    if (widget.database != null) {
+      _coordinator = SyncCoordinator(
+        db: _db,
+        syncService: SyncService(),
+      );
+      return;
+    }
+
+    _coordinator = ref.read(syncCoordinatorProvider);
   }
 
   Future<void> _cargarEstadoCuenta() async {
     final perfil = await _db.obtenerOCrearPerfilInvitado();
     if (!mounted) return;
 
-    final correo = (perfil.email ?? '').trim();
+    final correo = (perfil.email ?? '').trim().toLowerCase();
+    final vinculadoValido = perfil.estaVinculado &&
+        esCorreoGmailValido(correo) &&
+        (perfil.remoteUserId ?? '').trim().isNotEmpty;
+
     setState(() {
-      _estaVinculado = perfil.estaVinculado && correo.isNotEmpty;
-      _correoVinculado = correo.isNotEmpty ? correo : null;
-      if (perfil.ultimaSincronizacion != null) {
+      _estaVinculado = vinculadoValido;
+      _correoVinculado = vinculadoValido ? correo : null;
+      if (!vinculadoValido) {
+        _lastSyncTime = "Modo local (sin cuenta vinculada)";
+      } else if (perfil.ultimaSincronizacion != null) {
         final localDt = perfil.ultimaSincronizacion!.toLocal();
         final hora = TimeOfDay.fromDateTime(localDt).format(context);
         _lastSyncTime =
             "Última sync: ${localDt.day}/${localDt.month} a las $hora";
+      } else {
+        _lastSyncTime = "Cuenta vinculada, lista para respaldar";
       }
     });
+  }
+
+  void _refrescarProvidersProgreso() {
+    unawaited(ref.read(profileProvider.notifier).recargarDesdeDb());
+    ref.invalidate(puntajeTotalProvider);
+    for (var m = 1; m <= 5; m++) {
+      ref.invalidate(resumenModuloProvider(m));
+      ref.invalidate(actividadesCompletadasProvider(m));
+    }
   }
 
   @override
   void dispose() {
     _syncScrollController.dispose();
-    unawaited(_fallbackDb?.close());
     super.dispose();
   }
 
-  Future<bool> _asegurarGoogleSignInListo() async {
-    final signIn = GoogleSignIn.instance;
-    if (!_googleSignInInitialized) {
-      await signIn.initialize(
-        serverClientId:
-            _googleServerClientId.isNotEmpty ? _googleServerClientId : null,
-      );
-      _googleSignInInitialized = true;
-    }
-
-    if (!signIn.supportsAuthenticate()) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              "Este dispositivo no soporta el inicio de sesión con Google. Tu avance sigue guardado en local.",
-            ),
-          ),
-        );
-      }
-      return false;
-    }
-    return true;
-  }
-
-  Future<bool> _vincularConGoogle() async {
-    if (_isLinking) return false;
+  /// Ejecuta Paso A (verificacion), Paso B (restauracion si existe) o Paso C (registro + respaldo inicial).
+  Future<bool> _vincularYRestaurarConGoogle() async {
+    if (_isLinking || _isSyncing) return false;
     setState(() => _isLinking = true);
 
     try {
-      final listo = await _asegurarGoogleSignInListo();
-      if (!listo) return false;
+      final result = await _coordinator.vincularYSincronizarConGoogle();
+      if (!mounted) return result.ok;
 
-      final GoogleSignInAccount account =
-          await GoogleSignIn.instance.authenticate();
-      final correo = account.email.trim();
-      if (correo.isEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                "La cuenta seleccionada no devolvió un correo válido.",
-              ),
-            ),
-          );
-        }
-        return false;
+      if (result.ok) {
+        await _cargarEstadoCuenta();
+        _refrescarProvidersProgreso();
+        if (!mounted) return true;
+
+        final horaActual = TimeOfDay.now().format(context);
+        setState(() {
+          _lastSyncTime = result.fueRestaurado
+              ? "Progreso restaurado hoy a las $horaActual (${result.actividadesProcesadas} act.)"
+              : "Respaldo inicial hoy a las $horaActual (${result.actividadesProcesadas} act.)";
+        });
       }
 
-      final perfil = await _db.obtenerOCrearPerfilInvitado();
-      await _db.vincularCorreoPerfil(
-        localUuid: perfil.localUuid,
-        email: correo,
-        remoteUserId: account.id,
-      );
-
-      await _cargarEstadoCuenta();
-      if (!mounted) return true;
-
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Respaldo vinculado a: $correo")),
+        SnackBar(content: Text(result.mensaje)),
       );
-      return true;
-    } on GoogleSignInException catch (e) {
-      if (!mounted) return false;
-      final mensaje = e.code == GoogleSignInExceptionCode.canceled
-          ? "Vinculación omitida. Puedes seguir usando la app en local."
-          : "No se pudo verificar con Google (${e.description ?? e.code}).";
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(mensaje)),
-      );
-      return false;
+      return result.ok;
     } catch (e) {
       if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -190,6 +163,7 @@ class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
     }
   }
 
+  /// Paso D / Respaldo manual: solo se ejecuta si existe cuenta Google @gmail.com activa.
   Future<void> _ejecutarSincronizacion() async {
     if (_isSyncing || _isLinking) return;
 
@@ -197,8 +171,8 @@ class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
     if (!mounted) return;
 
     if (!_estaVinculado || (_correoVinculado ?? '').isEmpty) {
-      final vinculada = await _vincularConGoogle();
-      if (!vinculada || !mounted) return;
+      await _vincularYRestaurarConGoogle();
+      return;
     }
 
     setState(() => _isSyncing = true);
@@ -247,12 +221,33 @@ class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
     }
   }
 
+  Future<void> _cerrarSesion() async {
+    if (_isSyncing || _isLinking) return;
+    setState(() => _isLinking = true);
+    try {
+      await _coordinator.cerrarSesionGoogle();
+      await _cargarEstadoCuenta();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Sesión cerrada. Se mantendrá tu avance únicamente de forma local.",
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLinking = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final busy = _isSyncing || _isLinking;
     final textoCuenta = _estaVinculado && _correoVinculado != null
-        ? "Respaldo: $_correoVinculado"
-        : "Modo local activo (respaldo opcional sin vincular)";
+        ? "Conectado: $_correoVinculado"
+        : "Modo local activo (sin cuenta de Google vinculada)";
 
     return Scrollbar(
       controller: _syncScrollController,
@@ -282,19 +277,21 @@ class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
                       Icon(Icons.cloud_done_outlined,
                           color: widget.accentColor, size: 24),
                       const SizedBox(width: 12),
-                      Text(
-                        "Respaldo en la Nube (Opcional)",
-                        style: TextStyle(
-                          color: widget.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                      Expanded(
+                        child: Text(
+                          "Respaldo en la Nube con Google",
+                          style: TextStyle(
+                            color: widget.textPrimary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    "Puedes usar toda la app en local sin cuenta. Si deseas respaldar tu avance en el servidor, vincula una cuenta real de Google.",
+                    "Inicia sesión con una cuenta real de Gmail (@gmail.com) para respaldar tu progreso en HostGator y recuperarlo automáticamente en cualquier dispositivo. En modo invitado, todo se guarda solo en este equipo.",
                     style: TextStyle(
                       color: widget.textSecondary,
                       fontSize: 13,
@@ -325,7 +322,7 @@ class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
                         ),
                       ),
                       TextButton(
-                        onPressed: busy ? null : _vincularConGoogle,
+                        onPressed: busy ? null : _vincularYRestaurarConGoogle,
                         child: Text(
                           _estaVinculado ? "Cambiar cuenta" : "Vincular Google",
                           style: TextStyle(
@@ -376,17 +373,48 @@ class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
                                 strokeWidth: 2,
                               ),
                             )
-                          : const Icon(Icons.cloud_upload_outlined, size: 18),
+                          : Icon(
+                              _estaVinculado
+                                  ? Icons.cloud_upload_outlined
+                                  : Icons.login,
+                              size: 18,
+                            ),
                       label: Text(
                         _isLinking
                             ? "Verificando con Google..."
                             : _isSyncing
-                                ? "Respaldando..."
-                                : "Respaldar en servidor",
+                                ? "Sincronizando..."
+                                : _estaVinculado
+                                    ? "Respaldar ahora en servidor"
+                                    : "Iniciar sesión con Google",
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
+                  if (_estaVinculado) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: widget.textSecondary,
+                          side: BorderSide(
+                            color: widget.textSecondary.withValues(alpha: 0.4),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        onPressed: busy ? null : _cerrarSesion,
+                        icon: const Icon(Icons.logout, size: 16),
+                        label: const Text(
+                          "Cerrar sesión (mantener solo en local)",
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -424,7 +452,7 @@ class _CuentaSincronizacionTabState extends State<CuentaSincronizacionTab> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    "Tu avance se guarda localmente en SQLite/Drift sin necesidad de conexión a internet ni cuenta vinculada.",
+                    "Tu avance siempre se guarda primero en SQLite/Drift. Si no vinculas una cuenta @gmail.com, la sincronización remota permanece bloqueada y tus datos no salen del dispositivo.",
                     style: TextStyle(
                       color: widget.textSecondary,
                       fontSize: 13,

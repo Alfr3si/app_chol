@@ -45,9 +45,31 @@ class ProgresoActividades extends Table {
       ];
 }
 
+class RemoteActivityRecord {
+  final int moduloId;
+  final int actividadNumero;
+  final String actividadClave;
+  final bool completada;
+  final int intentos;
+  final DateTime fechaCompletado;
+  final DateTime actualizadoEn;
+
+  const RemoteActivityRecord({
+    required this.moduloId,
+    required this.actividadNumero,
+    required this.actividadClave,
+    required this.completada,
+    required this.intentos,
+    required this.fechaCompletado,
+    required this.actualizadoEn,
+  });
+}
+
 @DriftDatabase(tables: [PerfilUsuario, ProgresoActividades])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
+
+  AppDatabase.forTesting(super.e);
 
   Future<PerfilUsuarioData>? _perfilEnCurso;
 
@@ -126,6 +148,121 @@ class AppDatabase extends _$AppDatabase {
         estaVinculado: const Value(true),
       ),
     );
+  }
+
+  /// Actualiza nombre, rango de edad y avatar del perfil local.
+  Future<void> actualizarPerfilCompleto({
+    required String localUuid,
+    required String nombre,
+    required String rangoEdad,
+    required String avatarPath,
+  }) async {
+    await (update(perfilUsuario)
+          ..where((tbl) => tbl.localUuid.equals(localUuid)))
+        .write(
+      PerfilUsuarioCompanion(
+        nombre: Value(nombre.trim().isNotEmpty ? nombre.trim() : 'Invitado'),
+        rangoEdad: Value(
+          rangoEdad.trim().isNotEmpty ? rangoEdad.trim() : '8-10 años',
+        ),
+        avatarPath: Value(
+          avatarPath.trim().isNotEmpty
+              ? avatarPath.trim()
+              : 'assets/image/learning/grupo.webp',
+        ),
+      ),
+    );
+  }
+
+  /// Desvincula la cuenta remota y vuelve el perfil a modo invitado/local conservando el progreso local.
+  Future<void> desvincularPerfil({required String localUuid}) async {
+    await (update(perfilUsuario)
+          ..where((tbl) => tbl.localUuid.equals(localUuid)))
+        .write(
+      const PerfilUsuarioCompanion(
+        remoteUserId: Value(null),
+        email: Value(null),
+        estaVinculado: Value(false),
+        ultimaSincronizacion: Value(null),
+      ),
+    );
+  }
+
+  /// Obtiene todas las actividades registradas localmente para un perfil (usado en respaldo inicial).
+  Future<List<ProgresoActividade>> obtenerTodasActividades(
+    String usuarioLocalUuid,
+  ) {
+    return (select(progresoActividades)
+          ..where((tbl) => tbl.usuarioLocalUuid.equals(usuarioLocalUuid)))
+        .get();
+  }
+
+  /// Paso B: Sobrescribe/restaura el perfil y progreso local con los datos descargados desde HostGator.
+  Future<void> restaurarPerfilYProgresoRemoto({
+    required String localUuid,
+    required String remoteUserId,
+    required String email,
+    required String nombre,
+    required String rangoEdad,
+    required String avatarPath,
+    required List<RemoteActivityRecord> actividades,
+    DateTime? fechaSync,
+  }) async {
+    final marcaTiempo = (fechaSync ?? DateTime.now()).toUtc();
+    String avatarSeguro = avatarPath.trim();
+    if (avatarSeguro.isEmpty) {
+      avatarSeguro = 'assets/image/learning/grupo.webp';
+    } else if (!avatarSeguro.startsWith('assets/') &&
+        !avatarSeguro.startsWith('http://') &&
+        !avatarSeguro.startsWith('https://')) {
+      if (!File(avatarSeguro).existsSync()) {
+        avatarSeguro = 'assets/image/learning/grupo.webp';
+      }
+    }
+
+    await transaction(() async {
+      await (update(perfilUsuario)
+            ..where((tbl) => tbl.localUuid.equals(localUuid)))
+          .write(
+        PerfilUsuarioCompanion(
+          remoteUserId: Value(remoteUserId.trim()),
+          email: Value(email.trim().toLowerCase()),
+          nombre: Value(nombre.trim().isNotEmpty ? nombre.trim() : 'Invitado'),
+          rangoEdad: Value(
+            rangoEdad.trim().isNotEmpty ? rangoEdad.trim() : '8-10 años',
+          ),
+          avatarPath: Value(avatarSeguro),
+          estaVinculado: const Value(true),
+          ultimaSincronizacion: Value(marcaTiempo),
+        ),
+      );
+
+      await (delete(progresoActividades)
+            ..where((tbl) => tbl.usuarioLocalUuid.equals(localUuid)))
+          .go();
+
+      if (actividades.isNotEmpty) {
+        await batch((b) {
+          b.insertAll(
+            progresoActividades,
+            actividades.map(
+              (act) => ProgresoActividadesCompanion.insert(
+                usuarioLocalUuid: localUuid,
+                moduloId: act.moduloId,
+                actividadNumero: act.actividadNumero,
+                actividadClave: act.actividadClave,
+                completada: Value(act.completada),
+                intentos: Value(act.intentos < 1 ? 1 : act.intentos),
+                fechaCompletado: act.fechaCompletado.toUtc(),
+                actualizadoEn: act.actualizadoEn.toUtc(),
+                sincronizado: const Value(true),
+              ),
+            ),
+            mode: InsertMode.insertOrReplace,
+          );
+        });
+      }
+    });
   }
 
   /// Registra o actualiza una actividad completada (1 punto por actividad completada).

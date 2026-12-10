@@ -19,8 +19,12 @@ class ResumenModulo {
 
 class ProgresoRepository {
   final AppDatabase _db;
+  final void Function()? onProgresoActualizado;
 
-  ProgresoRepository(this._db);
+  ProgresoRepository(
+    this._db, {
+    this.onProgresoActualizado,
+  });
 
   static int totalActividadesPorModulo(int moduloId) {
     switch (moduloId) {
@@ -51,16 +55,16 @@ class ProgresoRepository {
   Future<void> actualizarPerfilLocal({
     required String nombre,
     required String rangoEdad,
+    String? avatarPath,
   }) async {
     final perfil = await _db.obtenerOCrearPerfilInvitado();
-    await (_db.update(_db.perfilUsuario)
-          ..where((tbl) => tbl.localUuid.equals(perfil.localUuid)))
-        .write(
-      PerfilUsuarioCompanion(
-        nombre: Value(nombre),
-        rangoEdad: Value(rangoEdad),
-      ),
+    await _db.actualizarPerfilCompleto(
+      localUuid: perfil.localUuid,
+      nombre: nombre,
+      rangoEdad: rangoEdad,
+      avatarPath: avatarPath ?? perfil.avatarPath,
     );
+    onProgresoActualizado?.call();
   }
 
   Future<void> completarActividad({
@@ -80,6 +84,8 @@ class ProgresoRepository {
     debugPrint(
       '[Cho\'lApp] Completada mod=$moduloId act=$actividadNumero (uuid=${perfil.localUuid}) -> total módulo: $totalModulo',
     );
+    // Paso D: si hay sesion de Google activa, sincroniza automaticamente en segundo plano.
+    onProgresoActualizado?.call();
   }
 
   Stream<ResumenModulo> watchResumenModulo(int moduloId) async* {
