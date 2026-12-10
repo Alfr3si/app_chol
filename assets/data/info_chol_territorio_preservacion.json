@@ -1,0 +1,22 @@
+{
+  "tema": "territorio_y_preservacion",
+  "titulo": "Dónde viven en Tabasco y por qué preservar el ch'ol",
+  "fuente": "Escobar Potenciano, A. (2023). El peregrinar de los ch'oles tabasqueños. Mirada Antropológica, 24, 114-130.",
+  "fichas": [
+    {
+      "id": "donde_se_encuentran",
+      "pregunta_ejemplo": "¿Dónde se encuentran los ch'oles en Tabasco?",
+      "resumen": "En Tabasco se concentran principalmente en las zonas montañosas de las regiones de la Sierra y de los Ríos, con núcleos importantes en Tacotalpa, Macuspana y Tenosique, además de presencia menor en otros municipios del estado."
+    },
+    {
+      "id": "vida_cotidiana_familia",
+      "pregunta_ejemplo": "¿Cómo es la vida comunitaria y familiar?",
+      "resumen": "La vida comunitaria gira en torno al cultivo del maíz y otros productos de la milpa y el traspatio. En el hogar, madres y abuelas cumplen un papel clave al transmitir la lengua, los valores y las costumbres a las niñas y niños."
+    },
+    {
+      "id": "por_que_preservarlo",
+      "pregunta_ejemplo": "¿Por qué es importante preservar el ch'ol?",
+      "resumen": "Preservar el ch'ol es vital porque guarda la memoria oral, la identidad y la forma de ver el mundo de la comunidad. Hoy enfrenta riesgo por la falta de transmisión a las nuevas generaciones y el avance del español, por lo que aprenderlo y usarlo ayuda a mantenerlo vivo."
+    }
+  ]
+}

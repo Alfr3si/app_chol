@@ -105,6 +105,29 @@ class AppDatabase extends _$AppDatabase {
     return lista.first;
   }
 
+  /// Vincula el perfil local activo con un correo electrónico y marca la cuenta como vinculada.
+  Future<void> vincularCorreoPerfil({
+    required String localUuid,
+    required String email,
+    String? remoteUserId,
+  }) async {
+    final correoLimpio = email.trim();
+    final idRemotoLimpio = remoteUserId?.trim();
+
+    await (update(perfilUsuario)
+          ..where((tbl) => tbl.localUuid.equals(localUuid)))
+        .write(
+      PerfilUsuarioCompanion(
+        email: Value(correoLimpio),
+        remoteUserId:
+            (idRemotoLimpio != null && idRemotoLimpio.isNotEmpty)
+                ? Value(idRemotoLimpio)
+                : const Value.absent(),
+        estaVinculado: const Value(true),
+      ),
+    );
+  }
+
   /// Registra o actualiza una actividad completada (1 punto por actividad completada).
   Future<void> registrarActividadCompletada({
     required String usuarioLocalUuid,
@@ -215,6 +238,39 @@ class AppDatabase extends _$AppDatabase {
                 tbl.sincronizado.equals(false),
           ))
         .get();
+  }
+
+  /// Marca como sincronizadas las filas enviadas y actualiza la fecha del perfil.
+  Future<void> marcarActividadesComoSincronizadas({
+    required String usuarioLocalUuid,
+    required List<int> idsActividades,
+    DateTime? fechaSync,
+  }) async {
+    final marcaTiempo = (fechaSync ?? DateTime.now()).toUtc();
+
+    await transaction(() async {
+      if (idsActividades.isNotEmpty) {
+        await (update(progresoActividades)
+              ..where(
+                (tbl) =>
+                    tbl.usuarioLocalUuid.equals(usuarioLocalUuid) &
+                    tbl.id.isIn(idsActividades),
+              ))
+            .write(
+          const ProgresoActividadesCompanion(
+            sincronizado: Value(true),
+          ),
+        );
+      }
+
+      await (update(perfilUsuario)
+            ..where((tbl) => tbl.localUuid.equals(usuarioLocalUuid)))
+          .write(
+        PerfilUsuarioCompanion(
+          ultimaSincronizacion: Value(marcaTiempo),
+        ),
+      );
+    });
   }
 }
 

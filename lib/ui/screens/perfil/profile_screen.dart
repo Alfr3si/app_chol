@@ -1,12 +1,21 @@
-//lib\ui\screens\perfil\profile_screen.dart
+// lib/ui/screens/perfil/profile_screen.dart
 import 'package:flutter/material.dart';
+import 'package:app_chol/data/local/app_database.dart';
+import 'package:app_chol/data/services/sync_coordinator.dart';
 
 import 'widgets/cuenta_sincronizacion_tab.dart';
 import 'widgets/perfil_general_tab.dart';
 import 'widgets/progreso_estadisticas_tab.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final AppDatabase? database;
+  final SyncCoordinator? syncCoordinator;
+
+  const ProfileScreen({
+    super.key,
+    this.database,
+    this.syncCoordinator,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -37,15 +46,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
         textPrimary: _pureWhite,
         textSecondary: _grayText,
       ),
-      const CuentaSincronizacionTab(
+      CuentaSincronizacionTab(
         cardColor: _cardBlack,
         accentColor: _orangePrimary,
         textPrimary: _pureWhite,
         textSecondary: _grayText,
+        database: widget.database,
+        syncCoordinator: widget.syncCoordinator,
       ),
     ];
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -68,11 +80,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onDestinationSelected: (int index) {
                       setState(() => _selectedIndex = index);
                     },
-                    labelType: NavigationRailLabelType.all,
+                    labelType: NavigationRailLabelType.selected,
                     backgroundColor: Colors.transparent,
                     selectedIconTheme: const IconThemeData(
                       color: _orangePrimary,
-                      size: 28,
+                      size: 26,
                     ),
                     unselectedIconTheme: const IconThemeData(
                       color: _grayText,
@@ -114,6 +126,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 Expanded(
                   child: Scaffold(
+                    resizeToAvoidBottomInset: false,
                     backgroundColor: Colors.transparent,
                     appBar: AppBar(
                       title: Text(

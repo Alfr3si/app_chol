@@ -1,0 +1,27 @@
+{
+  "tema": "identidad_y_historia",
+  "titulo": "Quiénes son los ch'oles y de dónde vienen",
+  "fuente": "Escobar Potenciano, A. (2023). El peregrinar de los ch'oles tabasqueños. Mirada Antropológica, 24, 114-130.",
+  "fichas": [
+    {
+      "id": "quienes_son",
+      "pregunta_ejemplo": "¿Qué son los ch'oles?",
+      "resumen": "Los ch'oles son un pueblo y agrupación lingüística de raíz maya que se autodenomina wiñik'ob. En tiempos prehispánicos destacaron por su organización, cultura y actividad comercial."
+    },
+    {
+      "id": "origen_linguistico",
+      "pregunta_ejemplo": "¿De dónde viene la lengua ch'ol?",
+      "resumen": "La lengua ch'ol proviene del protomaya (Nab'ee Maya Tziij), originado en el noroeste de Guatemala y extendido por el área maya, dentro de la rama occidental y la subdivisión cholana (junto con el chontal y el chortí)."
+    },
+    {
+      "id": "peregrinar_tabasco",
+      "pregunta_ejemplo": "¿Cómo llegaron los ch'oles a Tabasco?",
+      "resumen": "Tras ocupar las Tierras Bajas Mayas (la media luna cholana) y atravesar cambios históricos tras el Clásico y la colonización, grupos ch'oles llegaron a Tabasco en distintas oleadas —con migraciones documentadas desde principios del siglo XIX y en etapas como 1937— buscando sustento, tierra y refugio."
+    },
+    {
+      "id": "comercio_y_vida",
+      "pregunta_ejemplo": "¿A qué se dedicaban históricamente y qué hay en su lengua?",
+      "resumen": "Históricamente tuvieron un papel destacado en el comercio regional por ríos y caminos (intercambiando cacao, sal, algodón, tinturas y copal, entre otros) y su lengua tuvo prestigio ceremonial y epigráfico. Por contacto histórico también conserva préstamos de otras lenguas, como del náhuatl (por ejemplo, tamal, kakté o chikib)."
+    }
+  ]
+}

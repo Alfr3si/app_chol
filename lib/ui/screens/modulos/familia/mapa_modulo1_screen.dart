@@ -1,4 +1,4 @@
-// lib\ui\screens\modulos\familia\mapa_modulo1_screen.dart
+// lib/ui/screens/modulos/familia/mapa_modulo1_screen.dart
 import 'package:flutter/material.dart';
 
 import '../../../core/base/base_mapa_screen.dart';
@@ -24,7 +24,7 @@ class MapaModulo1Screen extends StatelessWidget {
       // 1. Fondo correspondiente a este mapa
       backgroundAsset: 'elements/mapa1.webp',
 
-      // 2. Obstáculos y colisiones específicas del Módulo 1
+      // 2. Obstáculos y colisiones específicas del Módulo 1 (IDs 1 al 13)
       obstacles: const [
         Rect.fromLTWH(2.16155, 2.16155, 219.398, 125.37),
         Rect.fromLTWH(224.802, 2.16155, 731.686, 29.0286),
@@ -39,10 +39,9 @@ class MapaModulo1Screen extends StatelessWidget {
         Rect.fromLTWH(65.9274, 212.913, 127.532, 109.158),
         Rect.fromLTWH(392.322, 246.417, 109.158, 105.916),
         Rect.fromLTWH(768.432, 470.138, 29.181, 38.908),
-        Rect.fromLTWH(66.4672, 236.578, 100.264, 83.3656),
       ],
 
-      // 3. Coordenadas de las casas / sensores de actividad
+      // 3. Coordenadas de las casas / sensores de actividad (IDs 33 al 39)
       casasRects: const [
         Rect.fromLTWH(120, 129.333, 30.0, 30.0), // ID 33
         Rect.fromLTWH(544, 98.6667, 30.0, 30.0), // ID 34
@@ -51,7 +50,6 @@ class MapaModulo1Screen extends StatelessWidget {
         Rect.fromLTWH(804, 552, 30.0, 30.0), // ID 37
         Rect.fromLTWH(160, 552, 30.0, 30.0), // ID 38
         Rect.fromLTWH(448, 353.333, 30.0, 30.0), // ID 39
-        Rect.fromLTWH(120, 322.667, 30.0, 30.0), // ID 40
       ],
 
       // 4. Títulos coherentes y consistentes para la ventana flotante
@@ -63,7 +61,6 @@ class MapaModulo1Screen extends StatelessWidget {
         'Juega memorama',
         'Une presentaciones',
         'Elige el tiempo',
-        'Muy pronto',
       ],
 
       // 5. Enrutamiento hacia las pantallas de actividades de este módulo
@@ -106,9 +103,6 @@ class MapaModulo1Screen extends StatelessWidget {
           case 'Actividad 7':
             return const ActividadTiempoSeleccionImagenScreen();
 
-          case 'Muy pronto':
-          case 'Próxima actividad':
-          case 'Actividad 8':
           default:
             return Scaffold(
               appBar: AppBar(

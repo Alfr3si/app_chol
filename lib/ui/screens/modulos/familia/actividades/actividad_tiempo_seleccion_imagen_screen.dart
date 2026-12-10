@@ -103,7 +103,7 @@ class _ActividadTiempoSeleccionImagenScreenState
 
     return ActividadSeleccionImagen(
       tituloActividad: 'Elige el tiempo',
-      backgroundImage: 'assets/image/learning/bg_casa_06.webp',
+      backgroundImage: 'assets/image/learning/bg_iglesia_01.webp',
       listaItems: _listaItems,
       moduloId: 1,
       actividadNumero: 7,

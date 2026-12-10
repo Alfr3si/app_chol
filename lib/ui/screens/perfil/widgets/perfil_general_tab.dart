@@ -454,7 +454,7 @@ class PerfilGeneralTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _mostrarDialogoEdicion(
+Future<void> _mostrarDialogoEdicion(
     BuildContext context,
     WidgetRef ref,
   ) async {
@@ -464,14 +464,20 @@ class PerfilGeneralTab extends ConsumerWidget {
         ? profile.ageRange
         : _rangosEdad[1];
     String avatarSeleccionado = profile.avatarPath;
+    final messenger = ScaffoldMessenger.of(context);
 
     await showDialog<void>(
       context: context,
+      barrierDismissible: true,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+          builder: (innerContext, setDialogState) {
             return AlertDialog(
+              scrollable: true,
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 16,
+              ),
               backgroundColor: cardColor,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -484,106 +490,109 @@ class PerfilGeneralTab extends ConsumerWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              content: SingleChildScrollView(
-                padding: EdgeInsets.only(bottom: bottomInset),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GestureDetector(
-                      onTap: () => _mostrarOpcionesAvatar(
-                        context,
-                        setDialogState,
-                        avatarSeleccionado,
-                        (nuevaRuta) => avatarSeleccionado = nuevaRuta,
-                      ),
-                      child: Stack(
-                        alignment: Alignment.bottomRight,
-                        children: [
-                          CircleAvatar(
-                            radius: 38,
-                            backgroundColor: accentColor,
-                            child: ClipOval(
-                              child: SizedBox(
-                                width: 72,
-                                height: 72,
-                                child: _buildAvatarImage(avatarSeleccionado),
-                              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GestureDetector(
+                    onTap: () => _mostrarOpcionesAvatar(
+                      innerContext,
+                      setDialogState,
+                      avatarSeleccionado,
+                      (nuevaRuta) => avatarSeleccionado = nuevaRuta,
+                    ),
+                    child: Stack(
+                      alignment: Alignment.bottomRight,
+                      children: [
+                        CircleAvatar(
+                          radius: 36,
+                          backgroundColor: accentColor,
+                          child: ClipOval(
+                            child: SizedBox(
+                              width: 68,
+                              height: 68,
+                              child: _buildAvatarImage(avatarSeleccionado),
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: accentColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.camera_alt,
-                              size: 16,
-                              color: textPrimary,
-                            ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: accentColor,
+                            shape: BoxShape.circle,
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Toca para cambiar foto',
-                      style: TextStyle(color: textSecondary, fontSize: 12),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: aliasController,
-                      style: TextStyle(color: textPrimary),
-                      decoration: InputDecoration(
-                        labelText: 'Alias o Nombre',
-                        labelStyle: TextStyle(color: textSecondary),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: BorderSide(
-                            color: textSecondary.withValues(alpha: 0.4),
+                          child: Icon(
+                            Icons.camera_alt,
+                            size: 16,
+                            color: textPrimary,
                           ),
                         ),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: accentColor),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Toca para cambiar foto',
+                    style: TextStyle(color: textSecondary, fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: aliasController,
+                    style: TextStyle(color: textPrimary),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: 'Alias o Nombre',
+                      labelStyle: TextStyle(color: textSecondary),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide(
+                          color: textSecondary.withValues(alpha: 0.4),
                         ),
                       ),
+                      focusedBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: accentColor),
+                      ),
                     ),
-                    const SizedBox(height: 14),
-                    DropdownButtonFormField<String>(
-                      initialValue: edadSeleccionada,
-                      dropdownColor: cardColor,
-                      style: TextStyle(color: textPrimary),
-                      decoration: InputDecoration(
-                        labelText: 'Rango de edad',
-                        labelStyle: TextStyle(color: textSecondary),
-                        enabledBorder: OutlineInputBorder(
-                          borderSide: BorderSide(
-                            color: textSecondary.withValues(alpha: 0.4),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    isDense: true,
+                    initialValue: edadSeleccionada,
+                    dropdownColor: cardColor,
+                    style: TextStyle(color: textPrimary),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: 'Rango de edad',
+                      labelStyle: TextStyle(color: textSecondary),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide(
+                          color: textSecondary.withValues(alpha: 0.4),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: accentColor),
+                      ),
+                    ),
+                    items: _rangosEdad
+                        .map(
+                          (rango) => DropdownMenuItem(
+                            value: rango,
+                            child: Text(rango),
                           ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: accentColor),
-                        ),
-                      ),
-                      items: _rangosEdad
-                          .map(
-                            (rango) => DropdownMenuItem(
-                              value: rango,
-                              child: Text(rango),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (nuevoValor) {
-                        if (nuevoValor != null) {
-                          setDialogState(() => edadSeleccionada = nuevoValor);
-                        }
-                      },
-                    ),
-                  ],
-                ),
+                        )
+                        .toList(),
+                    onChanged: (nuevoValor) {
+                      if (nuevoValor != null) {
+                        setDialogState(() => edadSeleccionada = nuevoValor);
+                      }
+                    },
+                  ),
+                ],
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  onPressed: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    Navigator.of(dialogContext).pop();
+                  },
                   child: Text(
                     'Cancelar',
                     style: TextStyle(color: textSecondary),
@@ -598,6 +607,7 @@ class PerfilGeneralTab extends ConsumerWidget {
                     final nuevoAlias = aliasController.text.trim();
                     if (nuevoAlias.isEmpty) return;
 
+                    FocusManager.instance.primaryFocus?.unfocus();
                     final notifier = ref.read(profileProvider.notifier);
                     notifier.updateProfile(
                       alias: nuevoAlias,
@@ -607,13 +617,11 @@ class PerfilGeneralTab extends ConsumerWidget {
                     Navigator.of(dialogContext).pop();
                     await notifier.saveChanges();
 
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Perfil actualizado correctamente.'),
-                        ),
-                      );
-                    }
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Perfil actualizado correctamente.'),
+                      ),
+                    );
                   },
                   child: const Text('Guardar'),
                 ),
@@ -624,6 +632,8 @@ class PerfilGeneralTab extends ConsumerWidget {
       },
     );
 
-    aliasController.dispose();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      aliasController.dispose();
+    });
   }
 }

@@ -45,16 +45,19 @@ dependencies:
   flame: ^1.18.0
   flame_audio: ^2.12.2
   drift: ^2.18.0
+  path_provider: any
   sqlite3_flutter_libs: ^0.5.2
   flutter_riverpod: ^2.6.1
   uuid: ^4.6.0
   image_picker: ^1.2.4
+  http: ^1.6.0
 
   # para la importacion de el .env
   flutter_dotenv: ^5.2.1
 
   # dependencia para usar la ia de google
   google_generative_ai: ^0.4.7
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
